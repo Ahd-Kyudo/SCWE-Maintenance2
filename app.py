@@ -4,6 +4,9 @@ import os
 import re
 import secrets
 import certifi
+import pymysql
+import os
+import ssl
 from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from io import BytesIO, StringIO
@@ -52,16 +55,20 @@ def normalize_name(value):
 
 @contextmanager
 def database_connection():
-    connection = mysql.connector.connect(
+    ssl_context = ssl.create_default_context(
+        cafile=certifi.where()
+    )
+
+    connection = pymysql.connect(
         host=os.environ["DB_HOST"],
         port=int(os.environ.get("DB_PORT", "4000")),
         user=os.environ["DB_USER"],
         password=os.environ["DB_PASSWORD"],
         database=os.environ["DB_NAME"],
-        use_pure=True,
-        ssl_ca=certifi.where(),
-        ssl_verify_cert=True,
-        ssl_verify_identity=True
+        ssl=ssl_context,
+        cursorclass=pymysql.cursors.DictCursor,
+        autocommit=False,
+        connect_timeout=20
     )
 
     try:
