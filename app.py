@@ -12,7 +12,6 @@ from datetime import date, datetime, time, timedelta
 from io import BytesIO, StringIO
 from uuid import uuid4
 
-import mysql.connector
 from flask import (
     Flask,
     Response,
@@ -52,7 +51,6 @@ NIM_PATTERN = re.compile(r"^\d{6,20}$")
 def normalize_name(value):
     return " ".join(str(value).lower().split())
 
-
 @contextmanager
 def database_connection():
     ssl_context = ssl.create_default_context(
@@ -73,6 +71,10 @@ def database_connection():
 
     try:
         yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
     finally:
         connection.close()
 
@@ -333,7 +335,7 @@ def add_report_update(cursor, ticket_code, title, note):
     )
 
 
-@app.errorhandler(mysql.connector.Error)
+@app.errorhandler(pymysql.MySQLError)
 def handle_database_error(error):
     app.logger.exception("MySQL database operation failed: %s", error)
     if request.path.startswith("/api/"):
@@ -833,7 +835,7 @@ def create_category():
                 (name, icon),
             )
             return jsonify({"id": cursor.lastrowid, "name": name, "icon": icon, "damages": []}), 201
-        except mysql.connector.IntegrityError:
+        except pymysql.err.IntegrityError:
             return api_error("Kategori tersebut sudah tersedia.")
         finally:
             cursor.close()
@@ -860,7 +862,7 @@ def update_category(category_id):
                 if not cursor.fetchone():
                     return api_error("Kategori tidak ditemukan.", 404)
             return jsonify({"id": category_id, "name": name, "icon": icon})
-        except mysql.connector.IntegrityError:
+        except pymysql.err.IntegrityError:
             return api_error("Kategori tersebut sudah tersedia.")
         finally:
             cursor.close()
@@ -877,7 +879,7 @@ def delete_category(category_id):
             if cursor.rowcount == 0:
                 return api_error("Kategori tidak ditemukan.", 404)
             return jsonify({"message": "Kategori berhasil dihapus."})
-        except mysql.connector.IntegrityError:
+        except pymysql.err.IntegrityError:
             return api_error("Kategori yang sudah dipakai laporan tidak dapat dihapus.", 409)
         finally:
             cursor.close()
@@ -906,7 +908,7 @@ def create_damage():
             return jsonify(
                 {"id": cursor.lastrowid, "category_id": category_id, "category": category["name"], "name": name}
             ), 201
-        except mysql.connector.IntegrityError:
+        except pymysql.err.IntegrityError:
             return api_error("Jenis kerusakan tersebut sudah tersedia.")
         finally:
             cursor.close()
@@ -948,7 +950,7 @@ def update_damage(damage_id):
                 if not cursor.fetchone():
                     return api_error("Jenis kerusakan tidak ditemukan.", 404)
             return jsonify({"id": damage_id, "category_id": category_id, "category": category["category"], "name": name})
-        except mysql.connector.IntegrityError:
+        except pymysql.err.IntegrityError:
             return api_error("Jenis kerusakan tersebut sudah tersedia.")
         finally:
             cursor.close()
@@ -965,7 +967,7 @@ def delete_damage(damage_id):
             if cursor.rowcount == 0:
                 return api_error("Jenis kerusakan tidak ditemukan.", 404)
             return jsonify({"message": "Jenis kerusakan berhasil dihapus."})
-        except mysql.connector.IntegrityError:
+        except pymysql.err.IntegrityError:
             return api_error(
                 "Jenis kerusakan yang sudah digunakan laporan tidak dapat dihapus.",
                 409,
@@ -1033,7 +1035,7 @@ def register():
                         status,
                     ),
                 )
-            except mysql.connector.IntegrityError:
+            except pymysql.err.IntegrityError:
                 return fail("NIM tersebut sudah terdaftar.")
         finally:
             cursor.close()
