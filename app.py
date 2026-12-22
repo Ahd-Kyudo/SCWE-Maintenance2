@@ -52,13 +52,13 @@ def normalize_name(value):
 @contextmanager
 def database_connection():
     connection = mysql.connector.connect(
-        host=os.environ.get("MYSQL_HOST", "127.0.0.1"),
-        port=int(os.environ.get("MYSQL_PORT", "3306")),
-        user=os.environ.get("MYSQL_USER", "root"),
-        password=os.environ.get("MYSQL_PASSWORD", ""),
-        database=os.environ.get("MYSQL_DATABASE", "scwe_maintenance"),
-        charset="utf8mb4",
-        collation="utf8mb4_unicode_ci",
+        host=os.environ["DB_HOST"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+        database=os.environ["DB_NAME"],
+        port=int(os.environ.get("DB_PORT", "4000")),
+        ssl_verify_cert=True,
+        ssl_verify_identity=True
     )
     try:
         yield connection
