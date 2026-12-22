@@ -3,6 +3,7 @@ import html
 import os
 import re
 import secrets
+import certifi
 from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from io import BytesIO, StringIO
