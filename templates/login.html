@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk · SCWE Maintenance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <section class="login-brand">
+      <div class="brand-title">SCWE<span>SARANA CITRA WIDYA EDUKASI</span></div>
+      <img class="login-illustration" src="{{ url_for('static', filename='images/logo_cwe.png') }}" alt="Logo Sarana Citra Widya Edukasi">
+      <h1>Lingkungan asrama<br>yang nyaman dimulai<br>dari kepedulian.</h1>
+      <p>Laporkan kerusakan fasilitas dengan mudah dan pantau proses perbaikannya.</p>
+    </section>
+    <section class="login-form-wrap">
+      <form class="login-form" method="post">
+        <div class="login-mobile-brand">SCWE <span>MAINTENANCE</span></div>
+        <span class="eyebrow">PORTAL MAINTENANCE ASRAMA</span>
+        <h2>Selamat datang 👋</h2>
+        <p>Masuk untuk mengelola atau memantau laporan fasilitas.</p>
+        {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+        <label for="username" id="username-label">NIM</label>
+        <input id="username" name="username" autocomplete="username" placeholder="Masukkan NIM" inputmode="numeric" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+        <label>Masuk sebagai</label>
+        <div class="role-options">
+          <label><input type="radio" name="role" value="user" checked><span><b>♙</b> Penghuni</span></label>
+          <label><input type="radio" name="role" value="admin"><span><b>⚒</b> Admin</span></label>
+        </div>
+        <button class="btn btn-primary login-submit" type="submit">Masuk ke Dashboard <span>→</span></button>
+        <p class="login-hint">Lupa password? Hubungi admin asrama untuk meminta reset.</p>
+        <p class="login-switch">Belum punya akun penghuni?<br>
+          <a class="btn btn-soft" href="{{ url_for('register') }}">Buat akun baru</a>
+        </p>
+      </form>
+      <footer>© 2026 SCWE · Sistem Pelaporan Maintenance Asrama</footer>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var input = document.getElementById("username");
+      var label = document.getElementById("username-label");
+      function sync() {
+        var admin = document.querySelector('input[name="role"]:checked').value === "admin";
+        label.textContent = admin ? "Username" : "NIM";
+        input.placeholder = admin ? "Masukkan username" : "Masukkan NIM";
+        input.inputMode = admin ? "text" : "numeric";
+      }
+      document.querySelectorAll('input[name="role"]').forEach(function (r) {
+        r.addEventListener("change", sync);
+      });
+      sync();
+    })();
+  </script>
+</body>
+</html>

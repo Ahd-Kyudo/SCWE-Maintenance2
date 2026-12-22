@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#183153">
+  <title>Akun Penghuni · SCWE Maintenance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="content narrow">
+    <div class="page-heading">
+      <div>
+        <h1>Akun Penghuni</h1>
+        <p class="subtitle">Setujui pendaftaran, impor daftar penghuni, dan reset password.</p>
+      </div>
+      <a class="btn btn-outline" href="{{ url_for('home') }}">← Dashboard</a>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Akun menunggu persetujuan</h2>
+          <small>Pendaftar yang NIM atau namanya tidak cocok dengan daftar penghuni. Cek manual lalu setujui atau tolak.</small>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>NIM</th><th>Daftar</th><th>Aksi</th></tr></thead>
+          <tbody id="pending-body"><tr><td colspan="4" class="empty-state">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel wide-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Impor daftar penghuni</h2>
+          <small>Penghuni yang namanya cocok dengan daftar ini langsung aktif saat mendaftar.</small>
+        </div>
+      </div>
+      <div class="panel-body">
+        <p>Satu baris per penghuni, format <code>NIM,Nama</code> (boleh dipisah koma, titik koma, atau tab). Bisa ditempel langsung dari Excel atau CSV. NIM yang sudah ada akan diperbarui namanya.</p>
+        <textarea class="form-input" id="import-text" placeholder="2301234567,Budi Santoso&#10;2301234568,Siti Aminah"></textarea>
+        <div class="form-actions" style="justify-content:flex-end">
+          <button class="btn btn-primary" id="import-btn" type="button">Impor</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel wide-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Reset password penghuni</h2>
+          <small>Untuk penghuni yang lupa password.</small>
+        </div>
+      </div>
+      <div class="panel-body">
+        <p>Masukkan NIM penghuni. Password sementara tampil sekali di bawah, sampaikan langsung ke penghuni yang bersangkutan.</p>
+        <div class="filter-row">
+          <input class="form-input" id="reset-nim" inputmode="numeric" placeholder="NIM penghuni" maxlength="20">
+          <button class="btn btn-primary" id="reset-btn" type="button">Reset password</button>
+        </div>
+        <div class="temp-password" id="reset-result"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function say(text, bad) {
+      var t = document.createElement("div");
+      t.className = "toast" + (bad ? " error" : "");
+      t.textContent = text;
+      document.body.appendChild(t);
+      setTimeout(function () { t.remove(); }, 4000);
+    }
+
+    async function api(url, options) {
+      var res = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, options));
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+      return data;
+    }
+
+    function cell(text) { var td = document.createElement("td"); td.textContent = text; return td; }
+
+    async function loadPending() {
+      var body = document.getElementById("pending-body");
+      try {
+        var rows = await api("/api/registrations");
+        body.textContent = "";
+        if (!rows.length) {
+          body.innerHTML = '<tr><td colspan="4" class="empty-state">Tidak ada akun yang menunggu.</td></tr>';
+          return;
+        }
+        rows.forEach(function (r) {
+          var tr = document.createElement("tr");
+          tr.appendChild(cell(r.display_name));
+          tr.appendChild(cell(r.nim));
+          tr.appendChild(cell(r.created_at));
+          var td = document.createElement("td");
+          var actions = document.createElement("div");
+          actions.className = "row-actions";
+          [["Setujui", "active", "btn-soft"], ["Tolak", "rejected", "btn-danger"]].forEach(function (item) {
+            var b = document.createElement("button");
+            b.className = "btn " + item[2];
+            b.type = "button";
+            b.textContent = item[0];
+            b.onclick = function () { decide(r.id, item[1]); };
+            actions.appendChild(b);
+          });
+          td.appendChild(actions);
+          tr.appendChild(td);
+          body.appendChild(tr);
+        });
+      } catch (e) { say(e.message, true); }
+    }
+
+    async function decide(id, status) {
+      try {
+        await api("/api/users/" + id + "/status", { method: "PATCH", body: JSON.stringify({ status: status }) });
+        say(status === "active" ? "Akun disetujui." : "Akun ditolak.");
+        loadPending();
+      } catch (e) { say(e.message, true); }
+    }
+
+    document.getElementById("import-btn").onclick = async function () {
+      try {
+        var data = await api("/api/residents/import", { method: "POST", body: JSON.stringify({ text: document.getElementById("import-text").value }) });
+        say(data.imported + " penghuni diimpor, " + data.skipped + " baris dilewati.");
+      } catch (e) { say(e.message, true); }
+    };
+
+    document.getElementById("reset-btn").onclick = async function () {
+      var out = document.getElementById("reset-result");
+      try {
+        var nim = document.getElementById("reset-nim").value.trim();
+        var data = await api("/api/users/reset-password", { method: "POST", body: JSON.stringify({ nim: nim }) });
+        out.textContent = data.name + " → " + data.password;
+        say("Password direset. Password hanya tampil sekali ini.");
+      } catch (e) { out.textContent = ""; say(e.message, true); }
+    };
+
+    loadPending();
+  </script>
+</body>
+</html>

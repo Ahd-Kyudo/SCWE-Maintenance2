@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#183153">
+  <title>Sistem Pelaporan Maintenance Asrama SCWE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div id="app" class="app" data-role="{{ role }}" data-name="{{ name }}" data-logo-url="{{ url_for('static', filename='images/logo_cwe.png') }}"></div>
+  <div id="overlay"></div>
+  {% if role == 'admin' %}
+  <a class="floating-link" href="{{ url_for('registrations_page') }}">Akun &amp; Persetujuan<span class="floating-badge" id="pending-badge" hidden></span></a>
+  {% elif role == 'user' %}
+  <a class="floating-link" href="{{ url_for('change_password') }}">Ganti Password</a>
+  {% endif %}
+  {% if role == 'admin' %}
+  <script>
+    (function () {
+      var badge = document.getElementById("pending-badge");
+      if (!badge) return;
+      async function refresh() {
+        try {
+          var res = await fetch("/api/registrations");
+          if (!res.ok) return;
+          var rows = await res.json();
+          badge.textContent = rows.length > 99 ? "99+" : rows.length;
+          badge.hidden = rows.length === 0;
+        } catch (e) {}
+      }
+      refresh();
+      setInterval(function () { if (!document.hidden) refresh(); }, 30000);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
+    })();
+  </script>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

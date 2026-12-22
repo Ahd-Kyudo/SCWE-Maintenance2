@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar · SCWE Maintenance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <section class="login-brand">
+      <div class="brand-title">SCWE<span>SARANA CITRA WIDYA EDUKASI</span></div>
+      <img class="login-illustration" src="{{ url_for('static', filename='images/logo_cwe.png') }}" alt="Logo Sarana Citra Widya Edukasi">
+      <h1>Lingkungan asrama<br>yang nyaman dimulai<br>dari kepedulian.</h1>
+      <p>Laporkan kerusakan fasilitas dengan mudah dan pantau proses perbaikannya.</p>
+    </section>
+    <section class="login-form-wrap">
+      <form class="login-form" method="post" action="{{ url_for('register') }}">
+        <div class="login-mobile-brand">SCWE <span>MAINTENANCE</span></div>
+        <span class="eyebrow">PENDAFTARAN PENGHUNI</span>
+        <h2>Buat akun baru</h2>
+        <p>Gunakan nama lengkap dan NIM sesuai data asrama.</p>
+        {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+        {% if success %}<div class="login-notice">{{ success }}</div>{% endif %}
+        <label for="full_name">Nama lengkap</label>
+        <input id="full_name" name="full_name" autocomplete="name" placeholder="Masukkan nama lengkap" value="{{ full_name or '' }}" maxlength="120" required>
+        <label for="nim">NIM</label>
+        <input id="nim" name="nim" inputmode="numeric" autocomplete="off" placeholder="Masukkan NIM" value="{{ nim or '' }}" maxlength="20" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter" minlength="8" required>
+        <label for="confirm_password">Ulangi password</label>
+        <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" placeholder="Ulangi password" minlength="8" required>
+        <button class="btn btn-primary login-submit" type="submit">Daftar <span>→</span></button>
+        <p class="login-switch">Sudah punya akun? <a href="{{ url_for('login') }}">Masuk</a></p>
+      </form>
+      <footer>© 2026 SCWE · Sistem Pelaporan Maintenance Asrama</footer>
+    </section>
+  </main>
+</body>
+</html>
