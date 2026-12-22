@@ -54,22 +54,20 @@ def normalize_name(value):
 def database_connection():
     connection = mysql.connector.connect(
         host=os.environ["DB_HOST"],
+        port=int(os.environ.get("DB_PORT", "4000")),
         user=os.environ["DB_USER"],
         password=os.environ["DB_PASSWORD"],
         database=os.environ["DB_NAME"],
-        port=int(os.environ.get("DB_PORT", "4000")),
+        use_pure=True,
+        ssl_ca=certifi.where(),
         ssl_verify_cert=True,
         ssl_verify_identity=True
     )
+
     try:
         yield connection
-        connection.commit()
-    except Exception:
-        connection.rollback()
-        raise
     finally:
         connection.close()
-
 
 def current_role():
     return session.get("role")
